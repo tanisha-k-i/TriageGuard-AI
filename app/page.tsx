@@ -370,39 +370,43 @@ export default function Home() {
           </section>
         )}
 
-        <section className="grid grid-cols-[minmax(860px,1fr)_minmax(500px,0.62fr)] gap-5">
-          <div className="space-y-5">
-            <PatientQueue patients={sortedPatients} selectedId={selectedPatient.id} onSelect={setSelectedId} />
-            <div className="grid grid-cols-3 gap-4">
-              <Panel className="p-5">
-                <div className="flex items-center gap-2 font-black text-slate-950">
-                  <Route className="h-5 w-5 text-teal-600" />
-                  Hospital Command View
-                </div>
-                <div className="mt-4 grid gap-2 text-sm font-semibold text-slate-700">
-                  <div className="flex justify-between rounded-md bg-red-50 p-3 text-red-800"><span>Resuscitation</span><span>{counts.red} patients</span></div>
-                  <div className="flex justify-between rounded-md bg-amber-50 p-3 text-amber-800"><span>Urgent Care</span><span>{counts.yellow} patients</span></div>
-                  <div className="flex justify-between rounded-md bg-green-50 p-3 text-green-800"><span>Standard ED</span><span>{counts.green} patients</span></div>
-                </div>
-              </Panel>
-              <Panel className="p-5">
-                <div className="flex items-center gap-2 font-black text-slate-950">
-                  <ShieldCheck className="h-5 w-5 text-teal-600" />
-                  Safety First
-                </div>
-                <p className="mt-3 text-sm font-semibold text-slate-600">Clinical red flags always override model output. AI can escalate urgency, but downgrade requires clinician confirmation.</p>
-              </Panel>
-              <Panel className="p-5">
-                <div className="flex items-center gap-2 font-black text-slate-950">
-                  <Gauge className="h-5 w-5 text-blue-600" />
-                  Demo Message
-                </div>
-                <p className="mt-3 text-sm font-semibold text-slate-600">No high-risk patient should disappear inside the waiting room.</p>
-              </Panel>
-            </div>
+        <section className="space-y-5">
+          <PatientQueue patients={sortedPatients} selectedId={selectedPatient.id} onSelect={setSelectedId} />
+
+          <div className="grid grid-cols-3 gap-4">
+            <Panel className="p-5">
+              <div className="flex items-center gap-2 font-black text-slate-950">
+                <Route className="h-5 w-5 text-teal-600" />
+                Hospital Command View
+              </div>
+              <div className="mt-4 grid gap-2 text-sm font-semibold text-slate-700">
+                <div className="flex justify-between rounded-md bg-red-50 p-3 text-red-800"><span>Resuscitation</span><span>{counts.red} patients</span></div>
+                <div className="flex justify-between rounded-md bg-amber-50 p-3 text-amber-800"><span>Urgent Care</span><span>{counts.yellow} patients</span></div>
+                <div className="flex justify-between rounded-md bg-green-50 p-3 text-green-800"><span>Standard ED</span><span>{counts.green} patients</span></div>
+              </div>
+            </Panel>
+            <Panel className="p-5">
+              <div className="flex items-center gap-2 font-black text-slate-950">
+                <ShieldCheck className="h-5 w-5 text-teal-600" />
+                Safety First
+              </div>
+              <p className="mt-3 text-sm font-semibold text-slate-600">Clinical red flags always override model output. AI can escalate urgency, but downgrade requires clinician confirmation.</p>
+            </Panel>
+            <Panel className="p-5">
+              <div className="flex items-center gap-2 font-black text-slate-950">
+                <Gauge className="h-5 w-5 text-blue-600" />
+                Demo Message
+              </div>
+              <p className="mt-3 text-sm font-semibold text-slate-600">No high-risk patient should disappear inside the waiting room.</p>
+            </Panel>
           </div>
 
-          <aside className="space-y-5">
+          <div className="grid grid-cols-[minmax(0,1.45fr)_minmax(360px,0.55fr)] gap-5">
+            <div className="space-y-5">
+              <PatientDetail patient={selectedPatient} onDeteriorate={simulateDeterioration} onDecision={handleDecision} />
+            </div>
+
+            <aside className="space-y-5">
             {demoMode && (
               <Panel className="p-5">
                 <div className="flex items-center justify-between">
@@ -426,10 +430,10 @@ export default function Home() {
                 </div>
               </Panel>
             )}
-            <PatientDetail patient={selectedPatient} onDeteriorate={simulateDeterioration} onDecision={handleDecision} />
             <SafetyEnvelope />
             <AuditLog events={auditEvents} />
-          </aside>
+            </aside>
+          </div>
         </section>
 
         <footer className="mt-6 rounded-lg border border-slate-200 bg-white p-4 text-sm font-medium text-slate-600">
