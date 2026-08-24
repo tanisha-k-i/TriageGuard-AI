@@ -20,7 +20,7 @@ export function PatientForm({ open, onClose, onCreate, nextId }: { open: boolean
   const [sex, setSex] = useState<Sex>("Female");
   const [arrivalMode, setArrivalMode] = useState<Patient["arrivalMode"]>("Walk-in");
   const [chiefComplaint, setChiefComplaint] = useState<Complaint>("Breathlessness");
-  const [history, setHistory] = useState("Synthetic demo patient");
+  const [history, setHistory] = useState("Synthetic prototype patient");
   const [allergies, setAllergies] = useState("No known allergies");
   const [nurseObservations, setNurseObservations] = useState("Looks uncomfortable but alert");
   const [diabetes, setDiabetes] = useState(false);

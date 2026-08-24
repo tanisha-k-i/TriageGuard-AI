@@ -7,6 +7,7 @@ const principles = [
   "AI recommends; clinicians decide.",
   "Uncertainty triggers review rather than reassurance.",
   "AI may escalate urgency; downgrade requires clinician confirmation.",
+  "Role-based access, audit logs, and minimum necessary data use protect patient information.",
   "If TriageGuard becomes unavailable, normal manual triage continues."
 ];
 

@@ -1,7 +1,9 @@
 /** @type {import('next').NextConfig} */
+const isGithubPages = process.env.GITHUB_ACTIONS === "true";
+
 const nextConfig = {
   output: "export",
-  basePath: "/TriageGuard-AI",
+  basePath: isGithubPages ? "/TriageGuard-AI" : undefined,
   images: {
     unoptimized: true,
   },

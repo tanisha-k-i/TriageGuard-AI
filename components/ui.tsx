@@ -38,8 +38,15 @@ export function StatCard({ label, value, tone = "slate" }: { label: string; valu
     blue: "text-blue-700",
     slate: "text-slate-900"
   }[tone];
+  const accent = {
+    red: "border-t-red-500",
+    amber: "border-t-amber-400",
+    green: "border-t-green-500",
+    blue: "border-t-blue-500",
+    slate: "border-t-slate-400"
+  }[tone];
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+    <div className={clsx("rounded-lg border border-t-4 border-slate-200 bg-white p-4 shadow-sm", accent)}>
       <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</div>
       <div className={clsx("mt-2 text-3xl font-bold", color)}>{value}</div>
     </div>

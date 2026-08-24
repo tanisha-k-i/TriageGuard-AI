@@ -1,24 +1,49 @@
 "use client";
 
-import { AlertTriangle, CheckCircle2, ClipboardCheck, LockKeyhole, Radio, RotateCcw, ShieldAlert, Stethoscope } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ClipboardCheck, LockKeyhole, RotateCcw, ShieldAlert } from "lucide-react";
 import clsx from "clsx";
-import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { useState } from "react";
 import type { Patient } from "@/types/patient";
 import { finalPriority } from "@/lib/riskEngine";
+import type { IntegrationState } from "@/lib/safetyFeatures";
+import { defaultIntegrationState, getDisplayedConfidence, getLowerPriorityConstraints, getSafetyClock, isEhrAffected, isMonitorAffected } from "@/lib/safetyFeatures";
 import { Badge, Button, Panel, PriorityBadge } from "./ui";
+
+function ageBand(patient: Patient) {
+  if (patient.age < 12) return "Pediatric thresholds";
+  if (patient.age >= 70) return "Geriatric thresholds";
+  return "Adult thresholds";
+}
+
+function vitalTrendRows(patient: Patient) {
+  const previous = patient.previousVitals;
+  return [
+    ["SpO2", previous?.spo2 === undefined ? "--" : `${previous.spo2}%`, patient.vitals.spo2 === undefined ? "--" : `${patient.vitals.spo2}%`, previous?.spo2 !== undefined && patient.vitals.spo2 !== undefined && patient.vitals.spo2 < previous.spo2 ? "down" : ""],
+    ["Heart rate", previous?.heartRate ?? "--", patient.vitals.heartRate ?? "--", previous?.heartRate !== undefined && patient.vitals.heartRate !== undefined && patient.vitals.heartRate > previous.heartRate ? "up" : ""],
+    ["Resp. rate", previous?.respiratoryRate ?? "--", patient.vitals.respiratoryRate ?? "--", previous?.respiratoryRate !== undefined && patient.vitals.respiratoryRate !== undefined && patient.vitals.respiratoryRate > previous.respiratoryRate ? "up" : ""]
+  ];
+}
 
 export function PatientDetail({
   patient,
   onDeteriorate,
-  onDecision
+  onDecision,
+  integration = defaultIntegrationState
 }: {
   patient: Patient;
   onDeteriorate: () => void;
   onDecision: (decision: "Accepted" | "Modified" | "Overridden", reason?: string) => void;
+  integration?: IntegrationState;
 }) {
   const priority = finalPriority(patient);
   const ai = patient.aiRecommendation;
   const safety = patient.safetyResult;
+  const [showLowerPriority, setShowLowerPriority] = useState(false);
+  const clock = getSafetyClock(patient, integration);
+  const displayedConfidence = getDisplayedConfidence(patient, integration);
+  const lowerPriority = getLowerPriorityConstraints(patient, integration);
+  const monitorAffected = isMonitorAffected(patient, integration);
+  const ehrAffected = isEhrAffected(integration);
 
   return (
     <Panel className="overflow-hidden">
@@ -26,13 +51,14 @@ export function PatientDetail({
         <div className="flex items-start justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-xl font-black text-slate-950">{patient.id}</h2>
+              <h2 className="text-xl font-semibold text-slate-950">{patient.id} · {patient.age}{patient.sex === "Female" ? "F" : patient.sex === "Male" ? "M" : "O"}</h2>
               <PriorityBadge priority={priority} />
-              {patient.monitoringMode === "Connected" ? <Badge tone="teal">LIVE MONITORING</Badge> : <Badge tone="blue">SCHEDULED REASSESSMENT</Badge>}
+              {monitorAffected ? <Badge tone="amber">MONITOR UNAVAILABLE</Badge> : patient.monitoringMode === "Connected" ? <Badge tone="teal">LIVE MONITORING</Badge> : <Badge tone="blue">SCHEDULED REASSESSMENT</Badge>}
             </div>
-            <p className="mt-1 text-sm text-slate-500">
-              {patient.age} | {patient.sex} | {patient.chiefComplaint} | Waiting {patient.waitingMinutes}m
+            <p className="mt-1 text-sm font-medium text-slate-500">
+              {patient.chiefComplaint} · Waiting {patient.waitingMinutes}m · {clock.label} · Confidence {displayedConfidence.confidenceLabel} {displayedConfidence.confidence}%
             </p>
+            {(monitorAffected || ehrAffected) && <p className="mt-1 text-xs font-semibold text-amber-700">Degraded mode: stale or unavailable data cannot be treated as clinical improvement.</p>}
           </div>
           <Button variant="danger" onClick={onDeteriorate}>
             <RotateCcw className="h-4 w-4" />
@@ -78,18 +104,22 @@ export function PatientDetail({
             </div>
           ) : (
             <div className="rounded-lg border border-green-200 bg-green-50 p-4 text-sm font-semibold text-green-800">
-              No deterministic hard red flag detected. Demo AI analysis can continue.
+              No deterministic hard red flag detected. AI risk analysis can continue.
             </div>
           )}
-          <p className="mt-2 text-xs text-slate-500">Demo clinical safety rules inspired by established emergency-triage principles. Not for clinical use.</p>
+          <p className="mt-2 text-xs text-slate-500">Prototype clinical safety rules inspired by established emergency-triage principles. Not for clinical use.</p>
         </section>
 
         <section className="grid grid-cols-2 gap-4">
-          <div className="rounded-lg border border-slate-200 p-4">
-            <h3 className="font-black text-slate-900">Explainable Recommendation</h3>
+          <div className="rounded-md border border-slate-200 p-4">
+            <div className="section-label">Recommendation</div>
             <div className="mt-3 flex items-center gap-3">
               <PriorityBadge priority={ai.priority === "UNCERTAIN" ? "YELLOW" : ai.priority} />
-              <div className="text-sm font-semibold text-slate-600">Demo confidence score: {ai.confidence}% ({ai.confidenceLabel})</div>
+              <div className="text-sm font-semibold text-slate-600">Confidence: {displayedConfidence.confidence}% ({displayedConfidence.confidenceLabel})</div>
+            </div>
+            {displayedConfidence.changed && <p className="mt-2 text-xs font-semibold text-amber-700">Adjusted from {ai.confidence}% because {displayedConfidence.reasons.join(" and ")}.</p>}
+            <div className="mt-3">
+              <Badge tone={patient.age < 12 ? "blue" : patient.age >= 70 ? "amber" : "slate"}>{ageBand(patient)}</Badge>
             </div>
             {ai.uncertaintyNote && <p className="mt-3 rounded-md bg-blue-50 p-3 text-sm font-semibold text-blue-800">{ai.uncertaintyNote}</p>}
             <div className="mt-4 text-sm font-bold text-slate-700">Why TriageGuard flagged this patient:</div>
@@ -100,11 +130,27 @@ export function PatientDetail({
             </ul>
             <div className="mt-4 text-sm font-bold text-slate-700">Suggested route:</div>
             <p className="text-sm text-slate-700">{ai.suggestedRoute}</p>
+            <button
+              className="mt-4 text-sm font-bold text-teal-700 hover:text-teal-900"
+              onClick={() => setShowLowerPriority((current) => !current)}
+            >
+              Why can&apos;t this be lower?
+            </button>
+            {showLowerPriority && (
+              <div className="mt-3 rounded-md border border-slate-200 bg-slate-50 p-3">
+                <div className="text-sm font-bold text-slate-900">{lowerPriority.title}</div>
+                <div className="mt-1 text-xs font-semibold text-slate-600">Minimum automated recommendation: {lowerPriority.minimumAutomatedPriority}</div>
+                <ul className="mt-3 space-y-1 text-sm font-medium text-slate-700">
+                  {lowerPriority.reasons.map((reason) => <li key={reason}>- {reason}</li>)}
+                </ul>
+                <p className="mt-3 text-xs font-semibold text-slate-500">{lowerPriority.clinicianAuthority}</p>
+              </div>
+            )}
           </div>
 
-          <div className="rounded-lg border border-slate-200 p-4">
-            <h3 className="font-black text-slate-900">Latest Vitals</h3>
-            <div className="mt-3 grid grid-cols-2 gap-2">
+          <div className="rounded-md border border-slate-200 p-4">
+            <div className="section-label">Current Vitals</div>
+            <div className="mt-3 overflow-hidden rounded-md border border-slate-200">
               {[
                 ["SpO2", patient.vitals.spo2 === undefined ? "--" : `${patient.vitals.spo2}%`],
                 ["Heart rate", patient.vitals.heartRate ?? "--"],
@@ -113,9 +159,10 @@ export function PatientDetail({
                 ["Temperature", patient.vitals.temperature === undefined ? "--" : `${patient.vitals.temperature.toFixed(1)}C`],
                 ["GCS", patient.vitals.gcs ?? "--"]
               ].map(([label, value]) => (
-                <div key={label} className={clsx("rounded-md border border-slate-100 bg-slate-50 p-3", patient.recentlyEscalated && ["SpO2", "Heart rate", "Resp. rate"].includes(String(label)) && "vital-change")}>
-                  <div className="text-xs font-bold uppercase tracking-wide text-slate-500">{label}</div>
-                  <div className="mt-1 text-xl font-black text-slate-900">{value}</div>
+                <div key={label} className={clsx("grid grid-cols-[150px_1fr_60px] border-b border-slate-100 px-3 py-2.5 text-sm last:border-b-0", patient.recentlyEscalated && ["SpO2", "Heart rate", "Resp. rate"].includes(String(label)) && "vital-change")}>
+                  <div className="font-semibold text-slate-600">{label}</div>
+                  <div className="font-mono font-bold text-slate-950">{value}</div>
+                  <div className="text-right text-xs font-bold text-slate-400">{patient.recentlyEscalated && ["SpO2", "Heart rate", "Resp. rate"].includes(String(label)) ? "worse" : ""}</div>
                 </div>
               ))}
             </div>
@@ -128,22 +175,30 @@ export function PatientDetail({
           </div>
         </section>
 
-        <section className="grid grid-cols-[1.1fr_0.9fr] gap-4">
-          <div className="rounded-lg border border-slate-200 p-4">
-            <h3 className="font-black text-slate-900">Risk Trend</h3>
-            <div className="mt-3 h-44">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={patient.riskTrend}>
-                  <XAxis dataKey="time" tickLine={false} axisLine={false} fontSize={12} />
-                  <YAxis domain={[0, 100]} tickLine={false} axisLine={false} fontSize={12} />
-                  <Tooltip />
-                  <Line type="monotone" dataKey="risk" stroke="#0e9f9a" strokeWidth={3} dot={{ r: 4 }} />
-                </LineChart>
-              </ResponsiveContainer>
+        <section className="grid grid-cols-[1fr_0.9fr] gap-4">
+          <div className="rounded-md border border-slate-200 p-4">
+            <div className="section-label">Vital Trends</div>
+            <div className="mt-3 overflow-hidden rounded-md border border-slate-200">
+              <div className="grid grid-cols-[150px_1fr_1fr_70px] border-b border-slate-200 bg-slate-50 px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                <div>Signal</div>
+                <div>Previous</div>
+                <div>Now</div>
+                <div>Change</div>
+              </div>
+              {vitalTrendRows(patient).map(([label, previous, current, change]) => (
+                <div key={label} className="grid grid-cols-[150px_1fr_1fr_70px] border-b border-slate-100 px-3 py-2.5 text-sm last:border-b-0">
+                  <div className="font-semibold text-slate-600">{label}</div>
+                  <div className="font-mono font-semibold text-slate-700">{previous}</div>
+                  <div className="font-mono font-bold text-slate-950">{current}</div>
+                  <div className={clsx("text-xs font-bold", change ? "text-red-700" : "text-slate-400")}>{change === "up" ? "up" : change === "down" ? "down" : "-"}</div>
+                </div>
+              ))}
             </div>
+            {!patient.previousVitals && <p className="mt-2 text-xs font-medium text-slate-500">Previous recorded vitals are unavailable for this patient.</p>}
+            <div className="mt-3 text-xs font-semibold text-slate-500">Model risk score remains available in the recommendation record: {ai.confidence}% confidence.</div>
           </div>
-          <div className="rounded-lg border border-slate-200 p-4">
-            <h3 className="font-black text-slate-900">Reassessment Timeline</h3>
+          <div className="rounded-md border border-slate-200 p-4">
+            <div className="section-label">Reassessment Timeline</div>
             <div className="mt-3 space-y-3">
               {patient.timelineEvents.map((event, index) => (
                 <div key={`${event.time}-${event.title}-${index}`} className="flex gap-3">
@@ -158,7 +213,7 @@ export function PatientDetail({
           </div>
         </section>
 
-        <section className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+        <section className="rounded-md border border-slate-200 bg-slate-50 p-4">
           <div className="flex items-center justify-between gap-4">
             <div>
               <div className="flex items-center gap-2 font-black text-slate-900">
@@ -182,21 +237,6 @@ export function PatientDetail({
           </div>
         </section>
 
-        <section className="rounded-lg border border-slate-200 p-4">
-          <h3 className="font-black text-slate-900">Monitoring Mode</h3>
-          <div className="mt-3 grid grid-cols-2 gap-3">
-            <div className={clsx("rounded-md border p-3", patient.monitoringMode === "Connected" ? "border-teal-200 bg-teal-50" : "border-slate-200")}>
-              <Radio className="h-5 w-5 text-teal-600" />
-              <div className="mt-2 font-bold">Connected</div>
-              <p className="text-sm text-slate-600">Simulated live vitals automatically trigger reassessment.</p>
-            </div>
-            <div className={clsx("rounded-md border p-3", patient.monitoringMode === "Scheduled" ? "border-blue-200 bg-blue-50" : "border-slate-200")}>
-              <Stethoscope className="h-5 w-5 text-blue-600" />
-              <div className="mt-2 font-bold">Unconnected</div>
-              <p className="text-sm text-slate-600">Scheduled reassessment timer prevents the waiting room from going quiet.</p>
-            </div>
-          </div>
-        </section>
       </div>
     </Panel>
   );

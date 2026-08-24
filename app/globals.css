@@ -14,8 +14,11 @@
 body {
   margin: 0;
   background:
-    linear-gradient(180deg, rgba(14, 159, 154, 0.08), rgba(245, 248, 251, 0) 360px),
+    linear-gradient(180deg, rgba(15, 23, 42, 0.08), rgba(245, 248, 251, 0) 320px),
+    linear-gradient(90deg, rgba(15, 23, 42, 0.04) 1px, transparent 1px),
+    linear-gradient(180deg, rgba(15, 23, 42, 0.04) 1px, transparent 1px),
     #f5f8fb;
+  background-size: auto, 32px 32px, 32px 32px, auto;
   color: #17202a;
   font-family: Arial, Helvetica, sans-serif;
 }
@@ -29,6 +32,14 @@ textarea {
 
 .queue-row {
   transition: transform 400ms ease, box-shadow 300ms ease, border-color 300ms ease, background 300ms ease;
+}
+
+.section-label {
+  color: #667085;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .vital-change {

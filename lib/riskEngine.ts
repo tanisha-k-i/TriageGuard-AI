@@ -9,6 +9,7 @@ type RiskInput = {
   diabetes: boolean;
   cardiacHistory: boolean;
   pregnancy: boolean;
+  history: string;
   nurseObservations: string;
 };
 
@@ -34,9 +35,13 @@ export function calculateDemoRisk(patient: RiskInput): AiRecommendation {
   const missingData = requiredVitals.filter(([key]) => patient.vitals[key] === undefined).map(([, label]) => label);
   let score = 12;
 
+  if (patient.age < 12) {
+    score += 8;
+    reasons.push(`Pediatric age band (${patient.age})`);
+  }
   if (patient.age >= 70) {
     score += 16;
-    reasons.push(`Age ${patient.age}`);
+    reasons.push(`Geriatric age band (${patient.age})`);
   } else if (patient.age >= 60) {
     score += 9;
     reasons.push(`Older adult risk context`);
@@ -87,9 +92,17 @@ export function calculateDemoRisk(patient: RiskInput): AiRecommendation {
       reasons.push("Respiratory rate above normal range");
     }
   }
-  if (vitals.temperature !== undefined && vitals.temperature >= 39) {
-    score += 13;
-    reasons.push(`High fever (${vitals.temperature.toFixed(1)}C)`);
+  if (vitals.temperature !== undefined) {
+    if (patient.age < 12 && vitals.temperature >= 38.5) {
+      score += 15;
+      reasons.push(`Pediatric fever (${vitals.temperature.toFixed(1)}C)`);
+    } else if (patient.age >= 70 && vitals.temperature >= 38) {
+      score += 16;
+      reasons.push(`Older adult fever (${vitals.temperature.toFixed(1)}C)`);
+    } else if (vitals.temperature >= 39) {
+      score += 13;
+      reasons.push(`High fever (${vitals.temperature.toFixed(1)}C)`);
+    }
   }
   if (vitals.systolicBp !== undefined && (vitals.systolicBp < 95 || vitals.systolicBp > 190)) {
     score += 14;
@@ -127,6 +140,10 @@ export function calculateDemoRisk(patient: RiskInput): AiRecommendation {
   if (patient.nurseObservations.toLowerCase().includes("confusion")) {
     score += 14;
     reasons.push("Recent confusion reported");
+  }
+  if (patient.history.toLowerCase().includes("first-time") || patient.history.toLowerCase().includes("unknown history")) {
+    score += 6;
+    reasons.push("Limited or zero prior record");
   }
 
   score -= missingData.length * 4;
