@@ -1,143 +1,198 @@
 # TriageGuard AI
 
-TriageGuard AI is a working prototype for the Accenture Innovation Challenge 2026. It demonstrates a safety-aware emergency department triage assistant that continuously reassesses waiting patients, detects deterioration, reprioritizes the queue, and keeps clinicians in control.
+TriageGuard AI is a prototype made for the Accenture Innovation Challenge 2026.
+It is a small web app that helps show how an emergency room queue can be watched
+more safely.
 
-This prototype uses synthetic patient data only. It is not a medical device, does not diagnose patients, and must not be used for real clinical care.
+In many hospitals, a patient gets checked once when they arrive. But if the
+waiting room is full, that patient may become worse while waiting. This project
+tries to solve that problem by checking the queue again and again, not just one
+time.
 
-## Problem
+This project only uses fake patient data. It is not a real medical device. It
+does not diagnose anyone and should not be used for real patient care.
 
-Emergency triage often happens as a snapshot at arrival. In crowded waiting rooms, a patient who was initially stable can deteriorate before the next manual reassessment. TriageGuard addresses this gap by treating risk as a continuous signal rather than a one-time label.
 
-## Solution
+## Table of contents
 
-TriageGuard AI combines deterministic clinical safety rules with an explainable prototype risk engine. The system:
+- Requirements
+- Installation
+- Configuration
+- What this project does
+- AI and safety
+- Useful commands
+- Troubleshooting
+- Maintainers
 
-- Captures patient intake data, vitals, risk factors, and nurse observations.
-- Applies a Clinical Safety Gate that immediately escalates hard red flags.
-- Uses pediatric, adult, and geriatric age-band rules instead of one adult-only threshold set.
-- Calculates a transparent urgency score and confidence label.
-- Tracks missing data and uncertainty.
-- Reassesses the full queue every simulated 5 minutes.
-- Shows a Safety Clock for each waiting patient so overdue reassessments remain visible.
-- Moves deteriorating patients up the queue.
-- Simulates 3x emergency-department surge volume.
-- Simulates degraded monitor/EHR availability and fails safe by requesting manual reassessment.
-- Explains why the automated system cannot safely recommend a lower priority.
-- Shows Shadow Mode deployment readiness for prospective validation before operational use.
-- Requires clinician acceptance, modification, or override.
-- Records every recommendation and decision in an audit log.
 
-## Key Prototype Scenario
+## Requirements
 
-The main prototype scenario uses patient `P-1028`, initially assigned Yellow priority for breathlessness. When the 5-minute recheck runs, the connected vitals deteriorate: oxygen saturation drops, respiratory rate rises, and heart rate increases. TriageGuard escalates the patient to Red, moves the patient up the queue, displays the safety rationale, and records the event for audit.
+This project needs:
 
-Additional safety scenarios:
+- Node.js
+- npm
+- A modern web browser
 
-- Safety Clock: the Command queue shows whether reassessment is normal, due soon, urgent, or overdue.
-- Degraded Mode: System simulation can disconnect monitor feed or EHR/history access. The prototype lowers displayed confidence, marks manual reassessment needs, and never treats unavailable data as improvement.
-- Counterfactual explanation: Patient Workspace includes "Why can't this be lower?" using structured safety flags, missing data, age-aware rules, and confidence state.
-- Shadow Mode: System shows how TriageGuard could run in parallel for prospective validation without influencing the live clinical queue or retraining automatically.
+The app is built with:
 
-## AI Approach
-
-The current prototype implements a transparent simulated AI model rather than calling an external model API. This keeps the competition prototype stable, explainable, low-cost, and safe.
-
-The risk engine considers:
-
-- Age band and complaint type.
-- Oxygen saturation, heart rate, respiratory rate, blood pressure, temperature, and GCS.
-- Diabetes, cardiac history, and pregnancy context.
-- Nurse observations such as confusion or airway concern.
-- Changes from previous vitals.
-- Missing data and uncertainty.
-
-The AI layer can escalate urgency, but it cannot override deterministic safety red flags or autonomously downgrade a patient.
-
-The latest prototype adds a fail-safe safety layer around the risk engine. Missing, stale, or unavailable data is never interpreted as clinical improvement. When integrations fail, the system surfaces degraded mode, requests manual observation, and preserves existing safety escalations.
-
-## Prototype Coverage
-
-- 18 simulated patient records.
-- Ambiguous symptom presentations.
-- Pediatric and geriatric cases with age-band-aware thresholds.
-- First-time and zero-history patients.
-- Missing/incomplete vitals.
-- 3x surge mode for crowded queue behavior.
-- Explicit confidence score and uncertainty note.
-- Reassessment Safety Clock and overdue reassessment handling.
-- Degraded/fail-safe mode for simulated monitor and EHR outages.
-- "Why can't this be lower?" counterfactual safety explanation.
-- Shadow Mode / Deployment Readiness screen for local prospective validation.
-- Clinician accept, modify, and override actions with audit logging.
-
-## Challenge Coverage Map
-
-| Challenge area | Prototype response |
-| --- | --- |
-| Ambiguous or overlapping symptoms | Synthetic patients include vague weakness, unclear abdominal pain, under-reported pain, allergy uncertainty, and nurse observations. |
-| Pediatric/adult/geriatric differences | Safety gate and risk engine use explicit age bands rather than one adult-only threshold set. |
-| Mixed data availability | First-time patients, unknown history, missing blood pressure, and incomplete vitals are included. Missing data lowers confidence. |
-| Fast explainability | Patient workspace shows priority, confidence, route, missing fields, red flags, and reason bullets. |
-| Under-triage vs over-triage | Uncertainty and red flags bias toward escalation or clinician review. AI cannot downgrade independently. |
-| Hospital variability | Surge mode, connected monitoring, and scheduled reassessment show behavior across different operational maturity levels. |
-| Accountability and liability | Clinician accept/modify/override decisions are recorded in the audit log with rationale and timestamp. |
-| Integration complexity | Code is separated into intake, safety rules, risk scoring, queue engine, reassessment, and audit components for gradual EHR/vitals/bed integration. |
-| Waiting-room deterioration | The 5-minute recheck updates waiting time, detects worsening vitals, and flags overdue reassessment. |
-| Data protection | HIPAA-mode concept, synthetic data, minimum necessary fields, role-based access principle, and audit-first governance are included. |
-| Infrastructure failure | Degraded Mode simulates monitor/EHR disconnects and requires safer manual reassessment assumptions. |
-| Deployment trust | Shadow Mode demonstrates local validation before TriageGuard is allowed to influence operations. |
-
-## Privacy And Compliance Assumption
-
-The prototype assumes a future US deployment governed by HIPAA. The competition build uses synthetic data only. In a real pilot, TriageGuard would use role-based access control, encrypted transport and storage, minimum necessary data fields, immutable audit logs, retention policies approved by the hospital, and clinician override records containing the decision, user role, timestamp, rationale, and resulting priority.
-
-## Architecture
-
-```mermaid
-flowchart LR
-  A["Synthetic Patient Intake"] --> B["Clinical Safety Gate"]
-  B --> C["Prototype AI Risk Engine"]
-  C --> D["Safety Clock + Queue Priority Engine"]
-  D --> E["Command Console"]
-  E --> F["Patient Workspace"]
-  F --> G["Clinician Decision"]
-  G --> H["Audit Log"]
-  I["Degraded Integration Simulation"] --> D
-  J["Shadow Mode Validation"] --> H
-  K["5-Minute Reassessment"] --> C
-```
-
-## Tech Stack
-
-- Next.js App Router
+- Next.js
 - React
 - TypeScript
 - Tailwind CSS
 - Recharts
 - Lucide React icons
 
-## Run Locally
+It does not need any real hospital system, database, EHR, or live monitor feed.
+All patient data is synthetic.
+
+
+## Installation
+
+First install the project packages:
 
 ```bash
 npm install
+```
+
+Then start the project:
+
+```bash
 npm run dev
 ```
 
-Then open the local URL printed by Next.js.
+After this, open the local link shown in the terminal. It is usually something
+like:
 
-## Useful Commands
+```text
+http://localhost:3000
+```
+
+
+## Configuration
+
+There is no special setup needed.
+
+When the app opens, it already has fake emergency patients loaded. You can use
+the dashboard to:
+
+1. See the patient queue.
+1. Open a patient workspace.
+1. Add a new fake patient.
+1. Run a 5-minute recheck.
+1. Turn on surge mode.
+1. Test degraded mode when monitor or EHR data is missing.
+1. Accept, modify, or override the recommendation.
+1. Check the audit log.
+
+
+## What this project does
+
+TriageGuard AI shows a safety-aware emergency queue. It tries to help nurses and
+doctors notice when someone in the waiting room may be getting worse.
+
+Main features:
+
+- Shows patients in a risk-based queue.
+- Uses a Clinical Safety Gate for serious red flags.
+- Checks pediatric, adult, and older patients with different safety rules.
+- Gives a clear urgency score and confidence level.
+- Shows missing data, so the app does not pretend everything is fine.
+- Runs a simulated 5-minute reassessment.
+- Moves a worsening patient higher in the queue.
+- Shows a Safety Clock for reassessment timing.
+- Has a 3x surge mode for a crowded emergency room.
+- Has degraded mode for missing monitor or EHR data.
+- Explains why a patient cannot safely be given a lower priority.
+- Keeps clinicians in control.
+- Saves decisions in an audit log.
+
+The main demo patient is `P-1028`. This patient starts as Yellow because of
+breathlessness. After the 5-minute recheck, their oxygen level drops and their
+breathing becomes worse. The app changes the patient to Red and moves them up
+the queue.
+
+
+## AI and safety
+
+This prototype does not call a real AI API. It uses a simple explainable risk
+engine inside the code. This makes the demo easier to understand and safer for a
+challenge project.
+
+The risk engine looks at things like:
+
+- Age
+- Main complaint
+- Oxygen level
+- Heart rate
+- Breathing rate
+- Blood pressure
+- Temperature
+- GCS
+- Medical history
+- Nurse observations
+- Missing information
+- Change from old vitals
+
+The AI part can suggest a higher priority, but it cannot ignore hard safety
+rules. It also should not say a patient is safer just because data is missing.
+
+Clinicians still make the final decision. They can accept, change, or override
+the app's recommendation.
+
+
+## Useful commands
+
+Run lint checks:
 
 ```bash
 npm run lint
+```
+
+Run TypeScript checks:
+
+```bash
 npm run typecheck
+```
+
+Build the project:
+
+```bash
 npm run build
 ```
 
-## Submission Notes
 
-Recommended files for the final GitHub repository:
+## Troubleshooting
 
-- `README.md` for technical explanation.
-- `BUSINESS_PROPOSAL.md` exported as PDF for the business proposal.
-- Source code, configuration, and package lock files.
-- A short prototype video showing the command queue, patient workspace, 5-minute recheck, escalation, surge operations, clinician decision, and audit log.
+**The app does not start.**
+
+Try running:
+
+```bash
+npm install
+```
+
+Then run:
+
+```bash
+npm run dev
+```
+
+**The page is not opening.**
+
+Check the terminal for the correct local URL. If port `3000` is busy, Next.js may
+use another port.
+
+**The patient data looks fake.**
+
+That is correct. The project uses fake data on purpose because real patient data
+should not be used in a prototype like this.
+
+**The AI recommendation looks too careful.**
+
+That is also on purpose. In emergency triage, it is safer to ask for manual
+reassessment when data is missing or the patient may be getting worse.
+
+
+## Maintainers
+
+- Tanisha Kumari
