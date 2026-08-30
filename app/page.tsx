@@ -545,7 +545,7 @@ export default function Home() {
                   <span className="text-amber-700">{counts.yellow} yellow</span>
                   <span className="text-green-700">{counts.green} green</span>
                   <span className="text-blue-700">{counts.overdue} overdue</span>
-                  <span>Connected monitors: {connectedCount}/{patients.length}</span>
+                  <span>{integration.monitorFeed === "connected" ? `Connected monitors: ${connectedCount}/${patients.length}` : "Monitor feed: unavailable"}</span>
                   <span>Last reassessment: {lastRecheck}</span>
                 </div>
               </div>
