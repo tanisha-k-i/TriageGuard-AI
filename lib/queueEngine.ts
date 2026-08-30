@@ -8,8 +8,16 @@ const priorityWeight: Record<Priority, number> = {
   GREEN: 800
 };
 
+export function getOperationalPriority(patient: Patient): Priority {
+  if (patient.clinicianDecision !== "Pending" && patient.clinicianPriority) {
+    return patient.clinicianPriority;
+  }
+
+  return finalPriority(patient);
+}
+
 export function calculateQueuePriority(patient: Patient): number {
-  const final = finalPriority(patient);
+  const final = getOperationalPriority(patient);
   const safety = patient.safetyResult.priority === "RED" ? 900 : 0;
   const deterioration = patient.trend === "Worsening" ? 420 : 0;
   const overdue = patient.reassessmentOverdue ? 230 : 0;

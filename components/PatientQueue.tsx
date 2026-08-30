@@ -1,7 +1,7 @@
 import { AlertTriangle, Radio, Stethoscope } from "lucide-react";
 import clsx from "clsx";
 import type { Patient } from "@/types/patient";
-import { finalPriority } from "@/lib/riskEngine";
+import { getOperationalPriority } from "@/lib/queueEngine";
 import type { IntegrationState } from "@/lib/safetyFeatures";
 import { defaultIntegrationState, getDisplayedConfidence, getSafetyClock } from "@/lib/safetyFeatures";
 import { Badge, PriorityBadge, priorityMeta } from "./ui";
@@ -45,7 +45,7 @@ export function PatientQueue({
           </div>
           <div className="max-h-[660px] overflow-auto">
             {patients.map((patient, index) => {
-              const priority = finalPriority(patient);
+              const priority = getOperationalPriority(patient);
               const meta = priorityMeta(priority);
               const clock = getSafetyClock(patient, integration);
               const confidence = getDisplayedConfidence(patient, integration);
@@ -77,6 +77,7 @@ export function PatientQueue({
                   </div>
                   <div className="flex items-center gap-1.5">
                     <PriorityBadge priority={priority} />
+                    {patient.clinicianDecision !== "Pending" && patient.clinicianPriority && <span className="text-xs font-bold text-slate-500">clinician</span>}
                     {patient.recentlyEscalated && <span className="text-xs font-bold text-red-700">up</span>}
                   </div>
                   <div className="font-medium text-slate-700">

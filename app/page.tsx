@@ -8,7 +8,7 @@ import type { AuditEvent, Patient, Priority } from "@/types/patient";
 import { getMockPatients, buildNewPatient, initialAuditEvents } from "@/lib/mockPatients";
 import { calculateDemoRisk, finalPriority } from "@/lib/riskEngine";
 import { runSafetyGate } from "@/lib/safetyRules";
-import { sortPatientsByQueue } from "@/lib/queueEngine";
+import { getOperationalPriority, sortPatientsByQueue } from "@/lib/queueEngine";
 import { getReassessmentInterval, timestamp } from "@/lib/reassessment";
 import { defaultIntegrationState, getDisplayedConfidence, getSafetyClock, getShadowValidation } from "@/lib/safetyFeatures";
 import { AuditLog } from "@/components/AuditLog";
@@ -38,7 +38,7 @@ const coverageGroups = [
 function priorityCounts(patients: Patient[]) {
   return patients.reduce(
     (acc, patient) => {
-      const priority = finalPriority(patient);
+      const priority = getOperationalPriority(patient);
       if (priority === "RED") acc.red += 1;
       else if (priority === "YELLOW" || priority === "UNCERTAIN") acc.yellow += 1;
       else acc.green += 1;
@@ -90,6 +90,8 @@ function cloneForSurge(patient: Patient, wave: 1 | 2, index: number): Patient {
     reassessmentOverdue: patient.reassessmentOverdue || patient.nextReassessmentMinutes <= wave * 2,
     status: patient.status === "Routed" ? "Waiting" : patient.status,
     clinicianDecision: "Pending",
+    clinicianPriority: undefined,
+    overrideReason: undefined,
     recentlyEscalated: false,
     timelineEvents: [
       ...patient.timelineEvents.slice(-1),
@@ -291,20 +293,31 @@ export default function Home() {
     ]);
   }, [patients]);
 
-  function handleDecision(decision: "Accepted" | "Modified" | "Overridden", reason?: string) {
+  function handleDecision({
+    decision,
+    priority,
+    rationale
+  }: {
+    decision: "Accepted" | "Modified" | "Overridden";
+    priority?: Priority;
+    rationale?: string;
+  }) {
     const id = selectedPatient.id;
+    const systemRecommendation = finalPriority(selectedPatient);
+    const clinicianPriority = decision === "Accepted" ? systemRecommendation : priority;
     updatePatient(id, (patient) => ({
       ...patient,
       clinicianDecision: decision,
-      overrideReason: reason,
+      clinicianPriority,
+      overrideReason: rationale,
       status: decision === "Accepted" ? "Routed" : "In review",
       timelineEvents: [
         ...patient.timelineEvents,
         {
           time: timestamp(),
-          title: decision === "Accepted" ? "Clinical escalation confirmed" : `Recommendation ${decision.toLowerCase()}`,
+          title: decision === "Accepted" ? "Clinical recommendation accepted" : `Recommendation ${decision.toLowerCase()}`,
           detail: "Decision recorded in audit log",
-          priority: finalPriority(patient)
+          priority: clinicianPriority ?? finalPriority(patient)
         }
       ]
     }));
@@ -314,10 +327,13 @@ export default function Home() {
         time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
         patientId: id,
         action: decision === "Accepted" ? "Priority confirmed" : `Clinician ${decision.toLowerCase()} recommendation`,
-        recommendation: `${finalPriority(selectedPatient)} - ${selectedPatient.aiRecommendation.suggestedRoute}`,
+        recommendation: `${systemRecommendation} - ${selectedPatient.aiRecommendation.suggestedRoute}`,
         reasons: selectedPatient.aiRecommendation.reasons,
-        clinicianResponse: `${decision} by Nurse Reviewer`,
-        overrideReason: reason
+        clinicianResponse: decision === "Accepted" ? `Accepted ${systemRecommendation}` : `${decision} to ${clinicianPriority}`,
+        systemRecommendation,
+        clinicianPriority,
+        clinicianRole: "Nurse Reviewer",
+        overrideReason: rationale
       },
       ...events
     ]);
@@ -628,7 +644,7 @@ export default function Home() {
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-sm font-semibold text-slate-950">{patient.id}</span>
-                          <PriorityBadge priority={finalPriority(patient)} />
+                          <PriorityBadge priority={getOperationalPriority(patient)} />
                         </div>
                         <div className="mt-1 text-xs font-semibold text-amber-800">{clock.label} · {confidence.confidenceLabel} confidence</div>
                         <div className="mt-0.5 text-xs font-medium text-amber-700">{clock.detail}</div>

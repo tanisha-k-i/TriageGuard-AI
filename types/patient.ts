@@ -83,6 +83,7 @@ export interface Patient {
   riskTrend: RiskPoint[];
   timelineEvents: TimelineEvent[];
   clinicianDecision: ClinicianDecision;
+  clinicianPriority?: Priority;
   overrideReason?: string;
   recentlyEscalated?: boolean;
 }
@@ -95,5 +96,8 @@ export interface AuditEvent {
   recommendation: string;
   reasons: string[];
   clinicianResponse: string;
+  systemRecommendation?: Priority;
+  clinicianPriority?: Priority;
+  clinicianRole?: string;
   overrideReason?: string;
 }

@@ -11,26 +11,33 @@ export function AuditLog({ events }: { events: AuditEvent[] }) {
       </div>
       <div className="overflow-x-auto">
         <div className="min-w-[900px]">
-          <div className="grid grid-cols-[96px_170px_110px_minmax(220px,1fr)_minmax(260px,1.1fr)_150px] gap-3 border-b border-slate-200 bg-slate-50 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+          <div className="grid grid-cols-[96px_170px_110px_minmax(220px,1fr)_minmax(260px,1.1fr)_170px] gap-3 border-b border-slate-200 bg-slate-50 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
             <div>Time</div>
             <div>Action</div>
             <div>Patient</div>
-            <div>Recommendation</div>
-            <div>Reason</div>
-            <div>Clinician/System</div>
+            <div>System</div>
+            <div>Reason / Rationale</div>
+            <div>Clinician</div>
           </div>
           <div className="max-h-[720px] overflow-auto">
             {events.map((event) => (
-              <div key={event.id} className="grid grid-cols-[96px_170px_110px_minmax(220px,1fr)_minmax(260px,1.1fr)_150px] gap-3 border-b border-slate-100 px-4 py-3 text-sm">
+              <div key={event.id} className="grid grid-cols-[96px_170px_110px_minmax(220px,1fr)_minmax(260px,1.1fr)_170px] gap-3 border-b border-slate-100 px-4 py-3 text-sm">
                 <div className="font-mono text-xs font-semibold text-slate-600">{event.time}</div>
                 <div className="font-semibold text-slate-900">{event.action}</div>
                 <div className="font-semibold text-slate-700">{event.patientId}</div>
-                <div className="text-slate-700">{event.recommendation}</div>
+                <div className="text-slate-700">
+                  <div>{event.recommendation}</div>
+                  {event.systemRecommendation && <div className="mt-1 text-xs font-bold text-slate-500">System: {event.systemRecommendation}</div>}
+                </div>
                 <div className="text-xs leading-5 text-slate-500">
                   {event.reasons.join(" | ")}
                   {event.overrideReason && <div className="mt-1 font-semibold text-slate-700">Rationale: {event.overrideReason}</div>}
                 </div>
-                <div className="font-semibold text-slate-700">{event.clinicianResponse}</div>
+                <div className="font-semibold text-slate-700">
+                  <div>{event.clinicianResponse}</div>
+                  {event.clinicianPriority && <div className="mt-1 text-xs text-slate-500">Final priority: {event.clinicianPriority}</div>}
+                  {event.clinicianRole && <div className="mt-1 text-xs text-slate-500">Actor: {event.clinicianRole}</div>}
+                </div>
               </div>
             ))}
             {!events.length && (

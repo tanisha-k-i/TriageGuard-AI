@@ -3,11 +3,23 @@
 import { AlertTriangle, CheckCircle2, ClipboardCheck, LockKeyhole, RotateCcw, ShieldAlert } from "lucide-react";
 import clsx from "clsx";
 import { useState } from "react";
-import type { Patient } from "@/types/patient";
+import type { ClinicianDecision, Patient, Priority } from "@/types/patient";
 import { finalPriority } from "@/lib/riskEngine";
+import { getOperationalPriority } from "@/lib/queueEngine";
 import type { IntegrationState } from "@/lib/safetyFeatures";
 import { defaultIntegrationState, getDisplayedConfidence, getLowerPriorityConstraints, getSafetyClock, isEhrAffected, isMonitorAffected } from "@/lib/safetyFeatures";
 import { Badge, Button, Panel, PriorityBadge } from "./ui";
+
+type DecisionPayload = {
+  decision: Exclude<ClinicianDecision, "Pending">;
+  priority?: Priority;
+  rationale?: string;
+};
+
+type DecisionMode = "Modified" | "Overridden";
+
+const clinicianPriorityOptions: Priority[] = ["RED", "YELLOW", "GREEN"];
+const minimumRationaleLength = 8;
 
 function ageBand(patient: Patient) {
   if (patient.age < 12) return "Pediatric thresholds";
@@ -32,18 +44,49 @@ export function PatientDetail({
 }: {
   patient: Patient;
   onDeteriorate: () => void;
-  onDecision: (decision: "Accepted" | "Modified" | "Overridden", reason?: string) => void;
+  onDecision: (payload: DecisionPayload) => void;
   integration?: IntegrationState;
 }) {
-  const priority = finalPriority(patient);
+  const systemPriority = finalPriority(patient);
+  const operationalPriority = getOperationalPriority(patient);
   const ai = patient.aiRecommendation;
   const safety = patient.safetyResult;
   const [showLowerPriority, setShowLowerPriority] = useState(false);
+  const [decisionMode, setDecisionMode] = useState<DecisionMode | null>(null);
+  const [selectedPriority, setSelectedPriority] = useState<Priority | "">("");
+  const [rationale, setRationale] = useState("");
   const clock = getSafetyClock(patient, integration);
   const displayedConfidence = getDisplayedConfidence(patient, integration);
   const lowerPriority = getLowerPriorityConstraints(patient, integration);
   const monitorAffected = isMonitorAffected(patient, integration);
   const ehrAffected = isEhrAffected(integration);
+  const trimmedRationale = rationale.trim();
+  const canConfirmDecision =
+    Boolean(selectedPriority) &&
+    trimmedRationale.length >= minimumRationaleLength &&
+    (decisionMode !== "Modified" || selectedPriority !== systemPriority);
+
+  function openDecisionDialog(mode: DecisionMode) {
+    setDecisionMode(mode);
+    setSelectedPriority("");
+    setRationale("");
+  }
+
+  function closeDecisionDialog() {
+    setDecisionMode(null);
+    setSelectedPriority("");
+    setRationale("");
+  }
+
+  function confirmDecision() {
+    if (!decisionMode || !selectedPriority || !canConfirmDecision) return;
+    onDecision({
+      decision: decisionMode,
+      priority: selectedPriority,
+      rationale: trimmedRationale
+    });
+    closeDecisionDialog();
+  }
 
   return (
     <Panel className="overflow-hidden">
@@ -52,12 +95,15 @@ export function PatientDetail({
           <div>
             <div className="flex items-center gap-2">
               <h2 className="text-xl font-semibold text-slate-950">{patient.id} · {patient.age}{patient.sex === "Female" ? "F" : patient.sex === "Male" ? "M" : "O"}</h2>
-              <PriorityBadge priority={priority} />
+              <PriorityBadge priority={operationalPriority} />
               {monitorAffected ? <Badge tone="amber">MONITOR UNAVAILABLE</Badge> : patient.monitoringMode === "Connected" ? <Badge tone="teal">LIVE MONITORING</Badge> : <Badge tone="blue">SCHEDULED REASSESSMENT</Badge>}
             </div>
             <p className="mt-1 text-sm font-medium text-slate-500">
               {patient.chiefComplaint} · Waiting {patient.waitingMinutes}m · {clock.label} · Confidence {displayedConfidence.confidenceLabel} {displayedConfidence.confidence}%
             </p>
+            {patient.clinicianDecision !== "Pending" && patient.clinicianPriority && (
+              <p className="mt-1 text-xs font-semibold text-slate-600">System recommendation {systemPriority}; clinician operational priority {patient.clinicianPriority}.</p>
+            )}
             {(monitorAffected || ehrAffected) && <p className="mt-1 text-xs font-semibold text-amber-700">Degraded mode: stale or unavailable data cannot be treated as clinical improvement.</p>}
           </div>
           <Button variant="danger" onClick={onDeteriorate}>
@@ -223,21 +269,120 @@ export function PatientDetail({
               <p className="mt-1 text-sm text-slate-600">AI recommends. Clinicians decide. Downgrade requires explicit confirmation.</p>
             </div>
             <div className="flex gap-2">
-              <Button onClick={() => onDecision("Accepted")}>
+              <Button onClick={() => onDecision({ decision: "Accepted" })}>
                 <CheckCircle2 className="h-4 w-4" />
                 Accept
               </Button>
-              <Button variant="secondary" onClick={() => onDecision("Modified", "Clinical judgment")}>
+              <Button variant="secondary" onClick={() => openDecisionDialog("Modified")}>
                 Modify Priority
               </Button>
-              <Button variant="secondary" onClick={() => onDecision("Overridden", "Known patient history")}>
+              <Button variant="secondary" onClick={() => openDecisionDialog("Overridden")}>
                 Override
               </Button>
             </div>
           </div>
+          {patient.clinicianDecision !== "Pending" && (
+            <div className="mt-4 rounded-md border border-slate-200 bg-white p-4">
+              <div className="section-label">Clinician Decision</div>
+              <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                <div>
+                  <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">System recommendation</div>
+                  <div className="mt-1"><PriorityBadge priority={systemPriority} /></div>
+                </div>
+                <div>
+                  <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">Final clinician priority</div>
+                  <div className="mt-1"><PriorityBadge priority={patient.clinicianPriority ?? systemPriority} /></div>
+                </div>
+                <div>
+                  <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">Status</div>
+                  <div className="mt-1 text-sm font-bold text-slate-900">{patient.clinicianDecision}</div>
+                </div>
+              </div>
+              {patient.overrideReason && (
+                <div className="mt-3">
+                  <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">Rationale</div>
+                  <p className="mt-1 text-sm font-medium text-slate-700">{patient.overrideReason}</p>
+                </div>
+              )}
+            </div>
+          )}
         </section>
 
       </div>
+
+      {decisionMode && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/35 px-4 py-6" role="dialog" aria-modal="true" aria-labelledby="decision-dialog-title">
+          <div className="w-full max-w-lg rounded-md border border-slate-200 bg-white shadow-xl">
+            <div className="border-b border-slate-200 px-5 py-4">
+              <h3 id="decision-dialog-title" className="text-lg font-bold text-slate-950">
+                {decisionMode === "Modified" ? "Modify Priority" : "Override Recommendation"}
+              </h3>
+              <p className="mt-1 text-sm font-medium text-slate-500">This decision will be recorded for clinical accountability.</p>
+            </div>
+            <div className="grid gap-4 px-5 py-4">
+              <div className="rounded-md border border-slate-200 bg-slate-50 p-3">
+                <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">System recommendation</div>
+                <div className="mt-2 flex items-center gap-2">
+                  <PriorityBadge priority={systemPriority} />
+                  <span className="text-sm font-semibold text-slate-700">{ai.suggestedRoute}</span>
+                </div>
+              </div>
+
+              {decisionMode === "Overridden" && lowerPriority.reasons.length > 0 && (
+                <div className="rounded-md border border-amber-200 bg-amber-50 p-3">
+                  <div className="text-xs font-bold uppercase tracking-wide text-amber-700">Safety constraints currently active</div>
+                  <ul className="mt-2 space-y-1 text-sm font-medium text-amber-900">
+                    {lowerPriority.reasons.map((reason) => <li key={reason}>- {reason}</li>)}
+                  </ul>
+                </div>
+              )}
+
+              {decisionMode === "Overridden" && (
+                <div className="rounded-md border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-800">
+                  This decision overrides the system recommendation and will be recorded in the audit trail.
+                </div>
+              )}
+
+              <label className="grid gap-2">
+                <span className="text-sm font-bold text-slate-800">{decisionMode === "Modified" ? "New priority" : "Clinician-selected final priority"}</span>
+                <select
+                  value={selectedPriority}
+                  onChange={(event) => setSelectedPriority(event.target.value as Priority | "")}
+                  className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-900 outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
+                  autoFocus
+                >
+                  <option value="">Select priority</option>
+                  {clinicianPriorityOptions.map((option) => (
+                    <option key={option} value={option} disabled={decisionMode === "Modified" && option === systemPriority}>
+                      {option}{decisionMode === "Modified" && option === systemPriority ? " (same as system)" : ""}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="grid gap-2">
+                <span className="text-sm font-bold text-slate-800">Clinical rationale *</span>
+                <textarea
+                  value={rationale}
+                  onChange={(event) => setRationale(event.target.value)}
+                  className="min-h-28 resize-y rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-900 outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
+                  placeholder="Describe why the clinical priority should be changed..."
+                />
+              </label>
+              <p className="text-xs font-semibold text-slate-500">This decision and rationale will be recorded in the audit trail.</p>
+              {rationale.length > 0 && trimmedRationale.length < minimumRationaleLength && (
+                <p className="text-xs font-semibold text-amber-700">Please enter a more specific rationale.</p>
+              )}
+            </div>
+            <div className="flex justify-end gap-2 border-t border-slate-200 px-5 py-4">
+              <Button variant="secondary" onClick={closeDecisionDialog}>Cancel</Button>
+              <Button onClick={confirmDecision} disabled={!canConfirmDecision}>
+                {decisionMode === "Modified" ? "Confirm Modification" : "Confirm Override"}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </Panel>
   );
 }
