@@ -29,7 +29,7 @@ const views: Array<{ id: PrototypeView; label: string; icon: typeof Route }> = [
 
 const coverageGroups = [
   ["Patient Diversity", ["18 synthetic patients", "Pediatric, adult, and geriatric cases", "Ambiguous presentations", "Zero-history and first-time patients"]],
-  ["Safety", ["Age-aware threshold profile", "Deterministic Clinical Safety Gate", "Escalation bias under uncertainty", "AI cannot suppress hard red flags"]],
+  ["Safety", ["Age-aware threshold profile", "Deterministic Clinical Safety Gate", "Escalation bias under uncertainty", "Risk layer cannot suppress hard red flags"]],
   ["Operations", ["5-minute reassessment", "Deterioration detection", "Queue reprioritization", "3x surge simulation"]],
   ["Clinician Control", ["Accept recommendation", "Modify priority", "Override recommendation", "Audit event with rationale"]],
   ["Governance", ["Synthetic data only", "HIPAA-oriented design assumption", "Role-based access principle", "Audit-first governance"]]
@@ -220,7 +220,7 @@ export default function Home() {
         id: auditId(),
         time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
         patientId: id,
-        action: "TriageGuard escalated patient",
+        action: "Safety escalation recorded",
         recommendation: "Yellow -> Red",
         reasons: ["Oxygen saturation decreased", "Respiratory rate increased", "Heart rate rising"],
         clinicianResponse: "Awaiting nurse confirmation"
@@ -350,7 +350,7 @@ export default function Home() {
         ...patient.timelineEvents,
         {
           time: timestamp(),
-          title: patient.safetyResult.priority === "RED" ? "Clinical Safety Gate triggered" : "AI risk analysis completed",
+          title: patient.safetyResult.priority === "RED" ? "Clinical Safety Gate triggered" : "Decision-support risk layer completed",
           detail: patient.aiRecommendation.suggestedRoute,
           priority: initialPriority
         }
@@ -364,7 +364,7 @@ export default function Home() {
         id: auditId(),
         time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
         patientId: patient.id,
-        action: patient.safetyResult.priority === "RED" ? "Clinical Safety Gate escalated priority" : "Simulated AI risk assessment completed",
+        action: patient.safetyResult.priority === "RED" ? "Clinical Safety Gate escalated priority" : "Decision-support assessment completed",
         recommendation: `${initialPriority} - ${patient.aiRecommendation.suggestedRoute}`,
         reasons: [...patient.safetyResult.flags, ...patient.aiRecommendation.reasons],
         clinicianResponse: "Pending clinician decision"
@@ -494,7 +494,7 @@ export default function Home() {
           {sidebarOpen && <div className="mt-4 rounded-md border border-white/10 bg-white/5 p-3">
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-slate-400">
               <Building2 className="h-4 w-4" />
-              CityCare ED
+              Synthetic ED
             </div>
             <div className="mt-2 text-sm font-black">Prototype Ward A</div>
             <div className="mt-1 text-xs font-semibold text-slate-400">Day shift | Synthetic data</div>
@@ -524,7 +524,7 @@ export default function Home() {
 
           {sidebarOpen && <div className="mt-auto pt-4">
             <div className="rounded-md border border-amber-300/30 bg-amber-300/10 p-3 text-xs font-semibold leading-5 text-amber-100">
-              Clinician remains accountable. AI never downgrades priority without review.
+              Clinician remains accountable. The system never downgrades priority without review.
             </div>
           </div>}
         </aside>
@@ -535,8 +535,8 @@ export default function Home() {
               <div>
                 <div className="flex items-center gap-3">
                   <div>
-                    <h1 className="text-[22px] font-semibold tracking-tight text-slate-950">TriageGuard</h1>
-                    <p className="text-sm font-medium text-slate-500">Emergency Department · Simulation</p>
+                    <h1 className="text-[22px] font-semibold tracking-tight text-slate-950">Triage does not stop at first assessment.</h1>
+                    <p className="text-sm font-medium text-slate-500">TriageGuard continuously reassesses waiting patients, detects deterioration, explains priority changes, and keeps clinicians in control.</p>
                   </div>
                 </div>
                 <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-semibold text-slate-600">
@@ -572,7 +572,7 @@ export default function Home() {
               <Info className="h-3.5 w-3.5" />
               Research prototype
             </Badge>
-            <Badge tone="slate">Synthetic patient data only</Badge>
+            <Badge tone="slate">Experimental prototype · synthetic data only</Badge>
             <Badge tone="teal">
               <Activity className="h-3.5 w-3.5" />
               Acuity-sorted queue
@@ -742,7 +742,7 @@ export default function Home() {
                   <UserPlus className="h-5 w-5 text-teal-600" />
                   Intake Workspace
                 </div>
-                <p className="mt-3 text-sm font-semibold text-slate-600">A nurse can add a synthetic patient, leave fields blank when data is unavailable, and immediately run the safety gate plus AI risk scoring.</p>
+                <p className="mt-3 text-sm font-semibold text-slate-600">A nurse can add a synthetic patient, leave fields blank when data is unavailable, and immediately run the safety gate plus decision-support scoring.</p>
                 <div className="mt-4 grid gap-2 text-sm font-semibold text-slate-700">
                   <div className="rounded-md bg-slate-50 p-3">Structured vitals and complaint capture</div>
                   <div className="rounded-md bg-slate-50 p-3">Missing data lowers confidence</div>
@@ -819,7 +819,7 @@ export default function Home() {
               <Panel className="overflow-hidden">
                 <div className="border-b border-slate-200 px-5 py-4">
                   <div className="font-semibold text-slate-950">Prototype Coverage</div>
-                  <p className="mt-1 text-sm font-medium text-slate-500">Grouped evidence for the competition requirements</p>
+                  <p className="mt-1 text-sm font-medium text-slate-500">Coverage of the safety-oriented workflow implemented in this prototype.</p>
                 </div>
                 <div className="grid grid-cols-2 gap-4 p-5">
                   {coverageGroups.map(([group, items]) => (

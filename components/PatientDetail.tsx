@@ -145,12 +145,12 @@ export function PatientDetail({
               </ul>
               <div className="mt-3 flex items-center gap-2 text-sm font-bold text-red-800">
                 <LockKeyhole className="h-4 w-4" />
-                AI analysis continues in parallel but cannot delay or downgrade this escalation.
+                Decision-support scoring continues in parallel but cannot delay or downgrade this escalation.
               </div>
             </div>
           ) : (
             <div className="rounded-lg border border-green-200 bg-green-50 p-4 text-sm font-semibold text-green-800">
-              No deterministic hard red flag detected. AI risk analysis can continue.
+              No deterministic hard red flag detected. The risk layer can continue.
             </div>
           )}
           <p className="mt-2 text-xs text-slate-500">Prototype clinical safety rules inspired by established emergency-triage principles. Not for clinical use.</p>
@@ -241,7 +241,7 @@ export function PatientDetail({
               ))}
             </div>
             {!patient.previousVitals && <p className="mt-2 text-xs font-medium text-slate-500">Previous recorded vitals are unavailable for this patient.</p>}
-            <div className="mt-3 text-xs font-semibold text-slate-500">Model risk score remains available in the recommendation record: {ai.confidence}% confidence.</div>
+            <div className="mt-3 text-xs font-semibold text-slate-500">Risk-layer confidence signal remains available in the recommendation record: {ai.confidence}%.</div>
           </div>
           <div className="rounded-md border border-slate-200 p-4">
             <div className="section-label">Reassessment Timeline</div>
@@ -266,7 +266,7 @@ export function PatientDetail({
                 <ClipboardCheck className="h-5 w-5 text-teal-600" />
                 Clinician Decision
               </div>
-              <p className="mt-1 text-sm text-slate-600">AI recommends. Clinicians decide. Downgrade requires explicit confirmation.</p>
+              <p className="mt-1 text-sm text-slate-600">The system recommends. Clinicians decide. Downgrade requires explicit confirmation.</p>
             </div>
             <div className="flex gap-2">
               <Button onClick={() => onDecision({ decision: "Accepted" })}>

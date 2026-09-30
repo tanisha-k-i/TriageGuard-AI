@@ -1,123 +1,197 @@
-# TriageGuard AI Business Proposal
+# TriageGuard AI Product / Engineering Concept
 
-## 1. Problem Framing
+## The Problem
 
-Emergency departments and high-volume clinics face crowding, limited staff time, and uneven reassessment intervals. A patient may enter as low or medium priority, wait for a long time, and deteriorate before the change is noticed. This creates clinical risk, operational pressure, and poor patient trust.
+Emergency triage is usually treated as a point-in-time decision, but waiting changes the problem. A patient who is stable at arrival may not remain stable while waiting.
 
-The core problem is not only assigning the first triage category. It is ensuring that patient risk is continuously monitored while the patient is waiting.
+In crowded emergency departments and high-volume clinics, staff may not have equal visibility into every waiting patient at every moment. Reassessment intervals can become uneven, monitor data may be unavailable, and incomplete history can make a patient appear more certain than they really are.
 
-## 2. Proposed Solution
+The problem is not only assigning the first priority. It is keeping patient risk visible while the patient waits.
 
-TriageGuard AI is a clinical decision-support prototype that continuously reprioritizes waiting patients using vitals, complaint information, risk factors, nurse observations, reassessment timers, and deterioration trends.
+## The Question
 
-The solution is designed around a safety-first principle:
+Can triage remain active while a patient waits?
 
-- Known emergencies are escalated by rules immediately.
-- AI supports prioritization but does not replace clinicians.
-- Uncertainty triggers reassessment rather than false reassurance.
-- Pediatric, adult, and geriatric patients are evaluated with age-aware thresholds.
-- Infrastructure failures trigger degraded/fail-safe behavior rather than silent confidence.
-- Automated downgrades are blocked when safety constraints or missing data make a lower priority unsafe.
-- Every recommendation is explainable and auditable.
+That question shaped TriageGuard AI as an early decision-support concept. The project explores what a continuously reassessing workflow might need around a recommendation before it could be treated as a serious safety-oriented system.
 
-## 3. Target Users
+## The Proposed System
 
-- Emergency department triage nurses.
-- Emergency physicians.
-- Hospital command centers.
-- Urgent care clinics.
-- Rural and semi-urban clinics with limited specialist availability.
+TriageGuard is a continuously reassessing decision-support prototype for emergency-department queues. It uses synthetic patient data to simulate intake, deterministic safety rules, explainable weighted risk scoring, queue reprioritization, reassessment timers, deterioration detection, degraded integration states, clinician decisions, and audit logging.
 
-## 4. Product Capabilities
+The system is designed around safety constraints rather than maximizing automation:
+
+- deterministic safety rules outrank scoring
+- uncertainty should trigger reassessment
+- missing information must not be interpreted as improvement
+- clinicians retain final authority
+- every meaningful recommendation should be explainable
+- system failures should degrade safely
+- decisions should remain auditable
+
+This is a prototype and simulation. It is not clinically validated, not connected to hospital systems, and not intended for real patient care.
+
+## System Architecture
+
+TriageGuard deliberately separates the workflow into three layers:
+
+1. Clinical Safety Gate
+2. Explainable Risk Layer
+3. Clinician Decision
+
+The Clinical Safety Gate handles deterministic red flags first. If a hard safety rule is active, the system recommendation escalates to Red and the risk layer cannot suppress or delay that escalation.
+
+The explainable risk layer then produces a weighted decision-support recommendation using vitals, complaint information, risk factors, nurse observations, previous vitals, missing observations, and patient-history context.
+
+The clinician decision layer keeps final authority with the clinician. A clinician can accept, modify, or override the recommendation with documented rationale. The audit trail preserves the system recommendation and the clinician-selected operational priority separately.
+
+## Product Capabilities
 
 - Dynamic risk-sorted patient queue.
+- Initial patient assessment using structured synthetic intake.
+- Deterministic Clinical Safety Gate for hard red flags.
+- Explainable weighted decision-support risk layer.
 - Reassessment Safety Clock for each waiting patient.
 - Simulated live monitoring for connected patients.
 - Scheduled reassessment timers for unconnected patients.
-- Deterioration detection and automatic queue jump.
-- Explainable AI recommendation with reasons and confidence.
-- Clinical Safety Gate for deterministic red flags.
-- "Why can't this be lower?" counterfactual safety explanation.
+- Deterioration detection and queue reprioritization.
+- Missing-data and uncertainty handling.
+- Counterfactual "Why can't this be lower?" explanation.
 - Degraded Mode simulation for monitor-feed and EHR/history outages.
-- 3x surge-mode simulation to show behavior during crowding.
-- Shadow Mode / Deployment Readiness for prospective local validation.
+- 3x surge-mode simulation to observe behavior under crowding.
+- Shadow Mode / deployment-readiness concept.
 - Clinician accept, modify, and override flow.
 - Audit log for governance and accountability.
 
-## 5. Business Case And Impact
+## Demo Scenario
 
-TriageGuard can improve emergency operations by reducing missed deterioration in waiting rooms, supporting consistent reassessment, helping staff focus attention, and creating a governance record of clinical decisions.
+The clearest simulated case is patient `P-1028`.
 
-Expected impact areas:
+`P-1028` begins as a Yellow breathlessness case. The patient waits. A simulated reassessment occurs. SpO2 falls from 96% to 88%, respiratory rate rises from 18 to 27, and heart rate rises from 88 to 112.
 
-- Patient safety: earlier identification of deterioration.
-- Operational efficiency: better prioritization during crowding.
-- Staff support: clearer queue visibility for triage teams.
-- Governance: auditable AI recommendations and clinician responses.
-- Resilience: fail-safe behavior when monitor or history integrations are unavailable.
-- Adoption: Shadow Mode lets hospitals validate recommendations before operational rollout.
-- Scalability: adaptable to hospitals, clinics, ambulatory care, and public health networks.
+The system detects deterioration, changes the recommendation to Red, moves the patient up the queue, prompts clinician review, and records the event in the audit trail.
 
-## 6. Scalability Plan
+This scenario demonstrates the workflow. It is not clinical evidence.
 
-Phase 1: Prototype
+## Why This Is More Than Automation
+
+The project is intentionally cautious about automation. The goal is not to replace triage nurses or physicians. The goal is to explore the surrounding safety architecture needed for continuous reassessment:
+
+- red-flag rules remain deterministic
+- scoring remains explainable
+- stale or missing data is treated as uncertainty
+- unavailable monitors trigger manual observation assumptions
+- low confidence points toward reassessment
+- automated downgrades are constrained
+- clinician judgment remains necessary
+- audit records preserve what the system recommended and what the clinician decided
+
+The design bias is toward making unsafe assumptions visible rather than hiding them behind a single score.
+
+## Potential Users
+
+This concept is framed around teams responsible for patient flow and triage visibility:
+
+- emergency department triage nurses
+- emergency physicians
+- hospital command centers
+- urgent care clinics
+- rural or semi-urban clinics with limited specialist availability
+
+These are conceptual users for a future governed system. The current prototype has not been piloted with real users or hospitals.
+
+## Potential Value Areas
+
+TriageGuard could be useful as a product direction if validated and governed properly. Potential areas to explore:
+
+- earlier attention to simulated deterioration in waiting patients
+- clearer reassessment status for triage teams
+- more consistent handling of missing data
+- safer behavior during integration outages
+- auditable separation of recommendation and clinician decision
+- shadow-mode comparison before any operational influence
+
+These are hypotheses for future validation, not measured real-world outcomes.
+
+## Development Path
+
+### Prototype
 
 - Synthetic patient data.
 - Rule-based safety gate.
-- Explainable prototype risk model.
+- Explainable weighted risk layer.
 - Browser-based command dashboard.
-- 18 synthetic patient records covering ambiguous, pediatric, geriatric, zero-history, and incomplete-data scenarios.
-- Safety Clock, degraded integration simulation, counterfactual downgrade explanation, and Shadow Mode readiness screen.
+- 18 synthetic patient records covering ambiguous, pediatric, geriatric, zero-history, incomplete-data, pregnancy-context, and deteriorating scenarios.
+- Safety Clock, degraded integration simulation, counterfactual downgrade explanation, surge mode, clinician decision capture, audit trail, and Shadow Mode readiness view.
 
-Phase 2: Pilot
+### Pilot Concept
 
-- Integrate with hospital registration and vitals systems.
-- Add role-based access.
-- Validate risk recommendations against retrospective triage data.
-- Add clinician feedback loops.
-- Run Shadow Mode prospectively so recommendations are compared against clinician decisions before influencing operations.
+A future pilot would require strict governance before any patient-facing use:
 
-Phase 3: Production
+- integrate with registration and vitals systems in a controlled environment
+- add authentication and role-based access
+- validate recommendations against retrospective triage data
+- run prospective Shadow Mode before operational influence
+- compare recommendations with clinician decisions
+- review subgroup behavior across age bands and presentation types
+- maintain versioned rules, thresholds, and model logic
 
-- Deploy with hospital EHR integration.
-- Add model monitoring, bias checks, and audit reporting.
-- Support multilingual intake and low-resource clinic workflows.
-- Establish medical-device and clinical governance review if required.
+### Production Considerations
 
-## 7. Key Risks And Mitigations
+Any production path would require clinical, operational, regulatory, privacy, and safety review. Possible requirements include:
 
-Risk: Overreliance on AI recommendations.
+- governed EHR integration
+- monitor integration validation
+- model and workflow monitoring
+- bias and subgroup monitoring
+- immutable audit reporting
+- incident review workflow
+- medical-device or regulatory review if required
+- HIPAA-aligned privacy and security controls
 
-Mitigation: Clinician control is mandatory; AI cannot independently downgrade urgency.
+## Key Risks And Mitigations
+
+Risk: Overreliance on system recommendations.
+
+Mitigation: Clinician control is mandatory; the system cannot make the final clinical decision.
 
 Risk: False reassurance from incomplete data.
 
-Mitigation: Missing data lowers confidence and triggers reassessment.
+Mitigation: Missing data lowers the confidence signal and triggers reassessment rather than improvement assumptions.
 
 Risk: Monitor or EHR integration failure.
 
 Mitigation: Degraded Mode marks affected data as unavailable, lowers displayed confidence, requests manual reassessment, and never treats missing data as improvement.
 
-Risk: Unsafe model behavior.
+Risk: Unsafe scoring behavior.
 
-Mitigation: Deterministic Clinical Safety Gate overrides model output for hard red flags.
+Mitigation: The deterministic Clinical Safety Gate outranks the risk layer for hard red flags.
 
 Risk: Unsafe automated downgrade.
 
-Mitigation: The Patient Workspace explains why the automated system cannot recommend a lower priority when safety constraints, uncertainty, stale data, or age-aware thresholds apply. Clinicians can still override with rationale.
+Mitigation: The Patient Workspace explains why a lower automated recommendation is blocked when safety constraints, uncertainty, stale data, or age-aware thresholds apply. Clinicians can still override with rationale.
 
-Risk: Privacy and compliance challenges.
+Risk: Privacy and compliance gaps.
 
-Mitigation: The prototype uses synthetic data. Future pilots assume HIPAA-aligned controls: role-based access, encryption in transit and at rest, minimum necessary data collection, retention limits, immutable audit logs, and clinician override records with user role, timestamp, rationale, and resulting priority.
+Mitigation: The prototype uses synthetic data only. Future pilots would require role-based access, encryption, minimum necessary data collection, retention rules, immutable audit logs, and accountable clinician decision records.
 
-Risk: Unequal performance across age groups or patient populations.
+Risk: Unequal performance across patient populations.
 
-Mitigation: Age-band rules are explicit in the prototype, and production pilots would require retrospective validation, subgroup monitoring, and clinician review before deployment.
+Mitigation: Age-band rules are explicit in the prototype, and any future deployment would require retrospective validation, subgroup monitoring, and clinician review.
 
-Risk: Workflow resistance.
+## Limitations
 
-Mitigation: The interface is designed as a command view that supports existing triage teams rather than replacing them. Shadow Mode allows observation and validation before operational adoption.
+- Synthetic patient data only.
+- No production hospital integration.
+- No real monitor connection.
+- No real EHR connection.
+- No clinical validation.
+- Prototype thresholds and weights.
+- No trained clinical ML model.
+- No regulatory approval.
+- Not for clinical use.
+- Not a diagnosis or treatment tool.
+- Clinician judgment remains necessary.
 
-## 8. Conclusion
+## Conclusion
 
-TriageGuard AI converts triage from a one-time snapshot into a continuous safety workflow. It demonstrates how AI can help emergency teams notice deterioration earlier, allocate attention more fairly, and preserve human clinical judgment through explainable recommendations and auditability.
+TriageGuard AI is an early engineering exploration of continuous triage reassessment. The core idea is that waiting patients need more than a one-time priority: they need a workflow that notices change, handles uncertainty, degrades safely, explains recommendations, and keeps clinicians in control.

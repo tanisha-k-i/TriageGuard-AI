@@ -2,12 +2,12 @@ import { ShieldCheck } from "lucide-react";
 import { Panel } from "./ui";
 
 const principles = [
-  "Known emergencies do not wait for AI.",
+  "Known emergencies do not wait for scoring.",
   "Clinical red flags override model predictions.",
-  "AI recommends; clinicians decide.",
+  "The system recommends; clinicians decide.",
   "Uncertainty triggers review rather than reassurance.",
-  "AI may escalate urgency; downgrade requires clinician confirmation.",
-  "Role-based access, audit logs, and minimum necessary data use protect patient information.",
+  "The system may escalate urgency; downgrade requires clinician confirmation.",
+  "Future clinical use would require role-based access, minimum necessary data use, and stronger audit controls.",
   "If TriageGuard becomes unavailable, normal manual triage continues."
 ];
 
